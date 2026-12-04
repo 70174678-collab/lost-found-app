@@ -2,6 +2,7 @@ const express = require('express');
 const sqlite3 = require('sqlite3').verbose();
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -11,7 +12,9 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Database Setup
-const db = new sqlite3.Database('./campus_items.db', (err) => {
+const DB_FILE = process.env.DB_PATH || path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH || '/data', 'campus_items.db');
+fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
+const db = new sqlite3.Database(DB_FILE, (err) => {
     if (err) console.error(err.message);
     else console.log('Lost & Found Database Connected!');
 });
