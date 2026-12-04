@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Lost & Found Portal</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #eef2f5; margin: 0; padding: 30px; display: flex; justify-content: center; }
+        .container { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); width: 100%; max-width: 600px; }
+        h2 { text-align: center; color: #1e293b; margin-bottom: 5px; }
+        p.sub { text-align: center; color: #64748b; margin-top: 0; margin-bottom: 25px; font-size: 14px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        select, input { padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+        button.add-btn { width: 100%; padding: 12px; background: #2563eb; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 15px; }
+        button.add-btn:hover { background: #1d4ed8; }
+        .item-card { background: #f8fafc; border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; margin-top: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; color: white; }
+        .lost { background: #ef4444; }
+        .found { background: #10b981; }
+        .details h4 { margin: 5px 0; color: #0f172a; }
+        .details small { color: #475569; display: block; }
+        .del-btn { background: #64748b; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+        .del-btn:hover { background: #334155; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>🔍 Campus Lost & Found Portal</h2>
+        <p class="sub">Report lost belongings or help return found items</p>
+        
+        <div class="form-grid">
+            <select id="typeInput">
+                <option value="LOST">🔴 LOST ITEM</option>
+                <option value="FOUND">🟢 FOUND ITEM</option>
+            </select>
+            <input type="text" id="itemInput" placeholder="Item Name (e.g. Blue Wallet)">
+            <input type="text" id="locInput" placeholder="Location (e.g. Library / Cafeteria)">
+            <input type="text" id="contactInput" placeholder="Your Name & Phone">
+        </div>
+        <button class="add-btn" onclick="addItem()">Post Notice</button>
+
+        <div id="itemsList"></div>
+    </div>
+
+    <script>
+        async function loadItems() {
+            const res = await fetch('/api/items');
+            const items = await res.json();
+            const list = document.getElementById('itemsList');
+            list.innerHTML = '';
+            items.forEach(item => {
+                const badgeClass = item.type === 'LOST' ? 'lost' : 'found';
+                list.innerHTML += `
+                    <div class="item-card">
+                        <div class="details">
+                            <span class="badge ${badgeClass}">${item.type}</span>
+                            <h4>${item.itemName}</h4>
+                            <small>📍 Location: ${item.location}</small>
+                            <small>📞 Contact: ${item.contact}</small>
+                        </div>
+                        <button class="del-btn" onclick="deleteItem(${item.id})">Mark Returned</button>
+                    </div>
+                `;
+            });
+        }
+
+        async function addItem() {
+            const type = document.getElementById('typeInput').value;
+            const itemName = document.getElementById('itemInput').value;
+            const location = document.getElementById('locInput').value;
+            const contact = document.getElementById('contactInput').value;
+
+            if (!itemName || !location || !contact) return alert('Saari details fill karein!');
+
+            await fetch('/api/items', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type, itemName, location, contact })
+            });
+
+            document.getElementById('itemInput').value = '';
+            document.getElementById('locInput').value = '';
+            document.getElementById('contactInput').value = '';
+            loadItems();
+        }
+
+        async function deleteItem(id) {
+            await fetch(`/api/items/${id}`, { method: 'DELETE' });
+            loadItems();
+        }
+
+        loadItems();
+    </script>
+</body>
+</html>
